@@ -138,7 +138,9 @@ public class OrdemService {
         Oferta oferta = new Oferta(ordem.getId(), ordem.getContaId(), ordem.getLado(), ordem.getPrecoLimite(),
                 ordem.getQuantidade(), ordem.getReservaTotal(), seq);
 
-        if (livro.cruzariaComPropria(oferta)) {
+        // Ordem limitada que cruzaria com uma ordem oposta do proprio usuario deixaria o livro
+        // "cruzado"; rejeitamos. Ordem a mercado nunca fica no livro: so pula as proprias ordens.
+        if (ordem.getTipo() == TipoOrdem.LIMITE && livro.cruzariaComPropria(oferta)) {
             Ordem o = salvarStatus(ordemId, StatusOrdem.REJEITADA,
                     "Voce ja tem uma ordem oposta neste preco (auto-negociacao nao e permitida)");
             rejeitadas.incrementAndGet();
