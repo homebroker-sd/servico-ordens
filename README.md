@@ -14,7 +14,7 @@ livro, e vice-versa. Veja o guia completo do projeto no repositório `homebroker
 | `GET` | `/api/ordens/livro/BTC` | Profundidade do livro (12 níveis de cada lado) |
 | `GET` | `/api/ordens/negocios?ticker=BTC` | Últimos negócios |
 | `GET` | `/api/ordens/ativos` | Ativos negociáveis |
-| `GET` | `/api/ordens/metricas` | Contadores (ordens, negócios, pendências de liquidação, esperas por lock) |
+| `GET` | `/api/ordens/metricas` | Negócios, liquidações pendentes e esperas por lock |
 
 ## Fluxo de uma ordem
 
@@ -22,19 +22,18 @@ livro, e vice-versa. Veja o guia completo do projeto no repositório `homebroker
 2. Valida ativo e preço (limitada: no máximo 10% longe da cotação da Binance; a mercado: limite na borda dessa banda).
 3. Reserva na carteira: compra bloqueia `quantidade × preço limite` em USDT; venda bloqueia o ativo.
 4. Com o lock do ativo: casa com o lado oposto (preço-tempo, ao preço de quem já estava no livro) e grava os negócios.
-5. Fora do lock: liquida cada negócio na carteira em paralelo; se falhar, repete até conseguir (idempotente).
+5. Fora do lock: liquida cada negócio na carteira em outra thread; se falhar, uma tarefa agendada repete a cada 5 s.
 6. Ordem a mercado sem contraparte suficiente é cancelada e a reserva restante volta.
 
 ## Pacotes
 
 - `livro` — `LivroOfertas` (o motor, Java puro) e `GerenciadorLivros` (um lock justo por ativo).
 - `service` — `OrdemService` (orquestração), `LiquidacaoService` (liquidação assíncrona com retry).
-- `client` — clientes HTTP da carteira (com retry e backoff) e das cotações (com cache de 3 s).
+- `client` — clientes HTTP da carteira (com até 3 tentativas) e das cotações.
 
 ## Testes
 
-`LivroOfertasConcorrenteTest` testa o motor sem Spring: prioridade preço-tempo, compra sem vendedor, auto-negociação e
-um estresse com 64 threads × 300 ordens em 3 ativos que confere que nenhum dinheiro ou ativo é criado ou destruído.
+`LivroOfertasConcorrenteTest` testa o motor sem Spring: prioridade preço-tempo, compra sem vendedor e um estresse com 64 threads × 300 ordens em 3 ativos que confere que nenhum dinheiro ou ativo é criado ou destruído.
 
 ```bash
 ./mvnw test

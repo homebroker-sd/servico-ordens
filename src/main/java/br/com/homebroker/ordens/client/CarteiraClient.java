@@ -1,44 +1,33 @@
 package br.com.homebroker.ordens.client;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatusCode;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 
 import java.math.BigDecimal;
-import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Cliente HTTP do servico de carteira.
  *
- * Todas as chamadas levam uma chave (operacaoId / negocioId) e a carteira as trata de forma
- * idempotente. Por isso e seguro repetir em caso de timeout ou 503: se a primeira tentativa ja
- * tinha sido aplicada, a repeticao nao tem efeito. Repetimos com backoff exponencial + jitter
- * (espera aleatoria) para que varias threads nao tentem de novo todas ao mesmo tempo.
+ * Todas as chamadas levam uma chave (id da ordem ou do negocio) e a carteira as trata de forma
+ * idempotente. Por isso e seguro repetir em caso de falha de rede ou 503: se a primeira tentativa
+ * ja tinha sido aplicada, a repeticao nao tem efeito.
  */
 @Component
 public class CarteiraClient {
 
-    private static final Logger log = LoggerFactory.getLogger(CarteiraClient.class);
-    private static final int TENTATIVAS = 4;
+    private static final int TENTATIVAS = 3;
 
     private final RestClient http;
 
     public CarteiraClient(@Value("${services.carteira.url}") String url) {
-        SimpleClientHttpRequestFactory f = new SimpleClientHttpRequestFactory();
-        f.setConnectTimeout(Duration.ofSeconds(2));
-        f.setReadTimeout(Duration.ofSeconds(8));
-        this.http = RestClient.builder().baseUrl(url).requestFactory(f).build();
+        this.http = RestClient.create(url);
     }
-
     public void reservarSaldo(Long contaId, UUID ordemId, BigDecimal valor) {
         post("/contas/{id}/reservas/saldo", contaId, Map.of("operacaoId", ordemId, "valor", valor));
     }
@@ -66,7 +55,6 @@ public class CarteiraClient {
     }
 
     private void executarComRetry(Runnable chamada) {
-        long espera = 100;
         for (int tentativa = 1; ; tentativa++) {
             try {
                 chamada.run();
@@ -81,9 +69,7 @@ public class CarteiraClient {
             } catch (ResourceAccessException e) {
                 if (tentativa >= TENTATIVAS) throw new CarteiraIndisponivelException(e.getMessage());
             }
-            log.debug("Carteira indisponivel, tentativa {} de {}", tentativa, TENTATIVAS);
-            dormir(espera + ThreadLocalRandom.current().nextLong(espera));
-            espera *= 2;
+            dormir(200L * tentativa);
         }
     }
 

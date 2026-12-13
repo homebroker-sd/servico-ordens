@@ -16,9 +16,7 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -39,8 +37,6 @@ public class LiquidacaoService {
     private final CarteiraClient carteira;
     private final TransactionTemplate tx;
     private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
-    /** Evita que a thread assincrona e a tarefa agendada liquidem o mesmo negocio ao mesmo tempo. */
-    private final Set<UUID> emAndamento = ConcurrentHashMap.newKeySet();
 
     public LiquidacaoService(NegocioRepository negocios, CarteiraClient carteira, TransactionTemplate tx) {
         this.negocios = negocios;
@@ -53,27 +49,22 @@ public class LiquidacaoService {
     }
 
     void liquidar(UUID id) {
-        if (!emAndamento.add(id)) return;
+        Negocio n = negocios.findById(id).orElse(null);
+        if (n == null || n.getStatus() == StatusNegocio.LIQUIDADO) return;
+        Map<String, Object> corpo = new LinkedHashMap<>();
+        corpo.put("negocioId", n.getId());
+        corpo.put("compradorId", n.getCompradorId());
+        corpo.put("vendedorId", n.getVendedorId());
+        corpo.put("ticker", n.getTicker());
+        corpo.put("quantidade", n.getQuantidade());
+        corpo.put("preco", n.getPreco());
+        corpo.put("reservaConsumida", n.getReservaConsumida());
         try {
-            Negocio n = negocios.findById(id).orElse(null);
-            if (n == null || n.getStatus() == StatusNegocio.LIQUIDADO) return;
-            Map<String, Object> corpo = new LinkedHashMap<>();
-            corpo.put("negocioId", n.getId());
-            corpo.put("compradorId", n.getCompradorId());
-            corpo.put("vendedorId", n.getVendedorId());
-            corpo.put("ticker", n.getTicker());
-            corpo.put("quantidade", n.getQuantidade());
-            corpo.put("preco", n.getPreco());
-            corpo.put("reservaConsumida", n.getReservaConsumida());
-            try {
-                carteira.liquidar(corpo);
-                atualizar(id, null);
-            } catch (RuntimeException e) {
-                log.warn("Liquidacao do negocio {} falhou (sera repetida): {}", id, e.getMessage());
-                atualizar(id, e.getMessage());
-            }
-        } finally {
-            emAndamento.remove(id);
+            carteira.liquidar(corpo);
+            atualizar(id, null);
+        } catch (RuntimeException e) {
+            log.warn("Liquidacao do negocio {} falhou (sera repetida): {}", id, e.getMessage());
+            atualizar(id, e.getMessage());
         }
     }
 

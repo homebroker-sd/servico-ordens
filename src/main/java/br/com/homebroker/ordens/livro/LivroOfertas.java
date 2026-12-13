@@ -46,7 +46,6 @@ public class LivroOfertas {
         }
 
         public UUID ordemId() { return ordemId; }
-        public long contaId() { return contaId; }
         public BigDecimal quantidadeRestante() { return quantidadeRestante; }
         public BigDecimal reservaRestante() { return reservaRestante; }
     }
@@ -129,18 +128,6 @@ public class LivroOfertas {
         return consumida;
     }
 
-    /** true se a oferta cruzaria com uma ordem oposta do PROPRIO usuario (auto-negociacao). */
-    public boolean cruzariaComPropria(Oferta nova) {
-        NavigableMap<BigDecimal, ArrayDeque<Oferta>> oposto = nova.lado == Lado.COMPRA ? vendas : compras;
-        for (Map.Entry<BigDecimal, ArrayDeque<Oferta>> nivel : oposto.entrySet()) {
-            if (!cruza(nova, nivel.getKey())) return false;
-            for (Oferta o : nivel.getValue()) {
-                if (o.contaId == nova.contaId) return true;
-            }
-        }
-        return false;
-    }
-
     private static boolean cruza(Oferta nova, BigDecimal precoExistente) {
         return nova.lado == Lado.COMPRA
                 ? nova.preco.compareTo(precoExistente) >= 0
@@ -164,10 +151,6 @@ public class LivroOfertas {
         return Optional.of(oferta);
     }
 
-    public Optional<Oferta> buscar(UUID ordemId) {
-        return Optional.ofNullable(porId.get(ordemId));
-    }
-
     public Profundidade profundidade(int niveis) {
         return new Profundidade(agregar(compras, niveis), agregar(vendas, niveis));
     }
@@ -181,17 +164,5 @@ public class LivroOfertas {
             r.add(new Nivel(e.getKey(), total.stripTrailingZeros(), e.getValue().size()));
         }
         return r;
-    }
-
-    public Optional<BigDecimal> melhorCompra() {
-        return compras.isEmpty() ? Optional.empty() : Optional.of(compras.firstKey());
-    }
-
-    public Optional<BigDecimal> melhorVenda() {
-        return vendas.isEmpty() ? Optional.empty() : Optional.of(vendas.firstKey());
-    }
-
-    public int tamanho() {
-        return porId.size();
     }
 }

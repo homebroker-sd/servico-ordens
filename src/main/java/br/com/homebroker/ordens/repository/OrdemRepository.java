@@ -14,7 +14,5 @@ public interface OrdemRepository extends JpaRepository<Ordem, UUID> {
     List<Ordem> findTop100ByContaIdOrderByCriadaEmDesc(Long contaId);
     List<Ordem> findTop100ByOrderByCriadaEmDesc();
     List<Ordem> findByStatusInOrderBySequenciaAsc(Collection<StatusOrdem> status);
-    List<Ordem> findByTickerAndStatusInOrderBySequenciaAsc(String ticker, Collection<StatusOrdem> status);
     List<Ordem> findByStatus(StatusOrdem status);
-    long countByStatus(StatusOrdem status);
 }

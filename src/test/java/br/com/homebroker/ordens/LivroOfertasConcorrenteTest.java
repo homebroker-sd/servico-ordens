@@ -32,7 +32,7 @@ class LivroOfertasConcorrenteTest {
         LivroOfertas livro = new LivroOfertas();
         List<Execucao> ex = livro.executar(compra(1, "100", "1", 1), true);
         assertTrue(ex.isEmpty(), "nao pode haver negocio sem vendedor");
-        assertEquals(1, livro.tamanho());
+        assertEquals(1, livro.profundidade(5).compras().size()); // a compra ficou no livro esperando
     }
 
     @Test
@@ -57,15 +57,6 @@ class LivroOfertasConcorrenteTest {
         BigDecimal valor = ex.stream().map(Execucao::valor).reduce(BigDecimal.ZERO, BigDecimal::add);
         assertEquals(0, bd("255").compareTo(consumido));
         assertEquals(0, bd("250.5").compareTo(valor)); // 100 + 100 + 0.5 x 101; troco de 4.5
-    }
-
-    @Test
-    void naoNegociaConsigoMesmo() {
-        LivroOfertas livro = new LivroOfertas();
-        livro.executar(venda(1, "100", "1", 1), true);
-        Oferta c = compra(1, "100", "1", 2);
-        assertTrue(livro.cruzariaComPropria(c));
-        assertTrue(livro.executar(c, true).isEmpty());
     }
 
     /**
@@ -161,9 +152,7 @@ class LivroOfertasConcorrenteTest {
         for (BigDecimal[] v : caixa.values()) assertTrue(v[0].signum() >= 0 && v[1].signum() >= 0);
         for (BigDecimal[] v : ativos.values()) assertTrue(v[0].signum() >= 0 && v[1].signum() >= 0);
 
-        // Livro nunca fica cruzado (melhor compra < melhor venda), exceto com ordens da mesma conta.
-        System.out.printf("Estresse: %d negocios, %d ordens restantes nos livros, %d esperas por lock%n",
-                negocios.get(), ger.ordensNosLivros(), ger.esperasPorLock());
+        System.out.printf("Estresse: %d negocios, %d esperas por lock%n", negocios.get(), ger.esperasPorLock());
     }
 
     private static void liquidar(Execucao e, String ticker, Map<Long, BigDecimal[]> caixa,

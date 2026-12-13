@@ -8,13 +8,11 @@ import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Function;
 
 /**
- * Um livro + um lock justo por ativo.
+ * Um livro + um lock justo (fair) por ativo.
  *
- *  - computeIfAbsent do ConcurrentHashMap garante que duas threads nunca criam dois livros para
- *    o mesmo ativo.
  *  - Ordens de BTC ficam serializadas entre si (exclusao mutua), mas uma ordem de BTC nunca espera
- *    uma de ETH: o paralelismo e por ativo (granularidade fina de lock).
- *  - O lock e justo (fair): ordens sao processadas na ordem em que chegaram ao lock.
+ *    uma de ETH: o paralelismo e por ativo.
+ *  - computeIfAbsent do ConcurrentHashMap garante que nunca existem dois livros para o mesmo ativo.
  */
 public class GerenciadorLivros {
 
@@ -48,18 +46,7 @@ public class GerenciadorLivros {
         }
     }
 
-    /** Troca o livro de um ativo por um novo (usado para reconstruir a partir do banco). */
-    public void substituir(String ticker, LivroOfertas novo) {
-        Entrada e = livros.computeIfAbsent(ticker, t -> new Entrada(new LivroOfertas(), new ReentrantLock(true)));
-        e.lock().lock();
-        try {
-            livros.put(ticker, new Entrada(novo, e.lock()));
-        } finally {
-            e.lock().unlock();
-        }
-    }
-
-    /** Numero global e crescente: define a prioridade de tempo entre ordens de mesmo preco. */
+    /** Numero crescente: define a prioridade de tempo entre ordens de mesmo preco. */
     public long proximaSequencia() {
         return sequencia.incrementAndGet();
     }
@@ -70,10 +57,6 @@ public class GerenciadorLivros {
 
     public long esperasPorLock() {
         return esperasPorLock.get();
-    }
-
-    public int ordensNosLivros() {
-        return livros.values().stream().mapToInt(e -> e.livro().tamanho()).sum();
     }
 
     public static class LivroOcupadoException extends RuntimeException {
