@@ -2,10 +2,12 @@ package br.com.homebroker.ordens;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.cloud.openfeign.EnableFeignClients;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 @SpringBootApplication
-@EnableFeignClients // Habilita os clientes HTTP declarados com @FeignClient.
+@EnableScheduling
 public class OrdensServiceApplication {
-    public static void main(String[] args) { SpringApplication.run(OrdensServiceApplication.class, args); }
+    public static void main(String[] args) {
+        SpringApplication.run(OrdensServiceApplication.class, args);
+    }
 }

@@ -1,16 +1,21 @@
 package br.com.homebroker.ordens.dto;
 
-import br.com.homebroker.ordens.model.*;
+import br.com.homebroker.ordens.livro.LivroOfertas.Lado;
+import br.com.homebroker.ordens.model.Ordem;
+import br.com.homebroker.ordens.model.StatusOrdem;
+import br.com.homebroker.ordens.model.TipoOrdem;
+
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
-// DTO para nao expor a entidade JPA diretamente.
-public record OrdemResponse(UUID ordemId, Long contaId, String ticker, Integer quantidade,
-        TipoOrdem tipo, StatusOrdem status, BigDecimal precoUnitario, BigDecimal valorTotal,
-        String mensagem, LocalDateTime dataCriacao) {
-    public static OrdemResponse from(Ordem o) {
-        return new OrdemResponse(o.getUuid(), o.getContaId(), o.getTicker(), o.getQuantidade(), o.getTipo(),
-                o.getStatus(), o.getPrecoUnitario(), o.getValorTotal(), o.getMensagem(), o.getDataCriacao());
+public record OrdemResponse(UUID id, Long contaId, String ticker, Lado lado, TipoOrdem tipo,
+                            BigDecimal precoLimite, BigDecimal quantidade, BigDecimal quantidadeExecutada,
+                            StatusOrdem status, String mensagem, Instant criadaEm, Instant atualizadaEm) {
+    public static OrdemResponse de(Ordem o) {
+        return new OrdemResponse(o.getId(), o.getContaId(), o.getTicker(), o.getLado(), o.getTipo(),
+                o.getPrecoLimite().stripTrailingZeros(), o.getQuantidade().stripTrailingZeros(),
+                o.getQuantidadeExecutada().stripTrailingZeros(), o.getStatus(), o.getMensagem(),
+                o.getCriadaEm(), o.getAtualizadaEm());
     }
 }
