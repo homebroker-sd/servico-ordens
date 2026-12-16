@@ -20,7 +20,6 @@ public class GerenciadorLivros {
 
     private final Map<String, Entrada> livros = new ConcurrentHashMap<>();
     private final AtomicLong sequencia = new AtomicLong();
-    private final AtomicLong esperasPorLock = new AtomicLong();
     private final long timeoutMs;
 
     public GerenciadorLivros(long timeoutMs) {
@@ -30,7 +29,6 @@ public class GerenciadorLivros {
     /** Executa a operacao com acesso exclusivo ao livro do ativo. */
     public <T> T comLivro(String ticker, Function<LivroOfertas, T> operacao) {
         Entrada e = livros.computeIfAbsent(ticker, t -> new Entrada(new LivroOfertas(), new ReentrantLock(true)));
-        if (e.lock().isLocked()) esperasPorLock.incrementAndGet();
         try {
             if (!e.lock().tryLock(timeoutMs, TimeUnit.MILLISECONDS)) {
                 throw new LivroOcupadoException("Livro de " + ticker + " ocupado, tente novamente");
@@ -53,10 +51,6 @@ public class GerenciadorLivros {
 
     public void ajustarSequencia(long minimo) {
         sequencia.accumulateAndGet(minimo, Math::max);
-    }
-
-    public long esperasPorLock() {
-        return esperasPorLock.get();
     }
 
     public static class LivroOcupadoException extends RuntimeException {

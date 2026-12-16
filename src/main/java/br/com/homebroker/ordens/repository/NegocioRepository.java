@@ -11,5 +11,4 @@ public interface NegocioRepository extends JpaRepository<Negocio, UUID> {
     List<Negocio> findTop50ByTickerOrderByCriadoEmDesc(String ticker);
     List<Negocio> findTop50ByOrderByCriadoEmDesc();
     List<Negocio> findByStatusOrderByCriadoEmAsc(StatusNegocio status);
-    long countByStatus(StatusNegocio status);
 }

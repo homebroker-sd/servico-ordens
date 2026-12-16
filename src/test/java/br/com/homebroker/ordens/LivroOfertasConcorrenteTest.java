@@ -152,7 +152,7 @@ class LivroOfertasConcorrenteTest {
         for (BigDecimal[] v : caixa.values()) assertTrue(v[0].signum() >= 0 && v[1].signum() >= 0);
         for (BigDecimal[] v : ativos.values()) assertTrue(v[0].signum() >= 0 && v[1].signum() >= 0);
 
-        System.out.printf("Estresse: %d negocios, %d esperas por lock%n", negocios.get(), ger.esperasPorLock());
+        System.out.printf("Estresse: %d negocios%n", negocios.get());
     }
 
     private static void liquidar(Execucao e, String ticker, Map<Long, BigDecimal[]> caixa,

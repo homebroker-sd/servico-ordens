@@ -14,7 +14,6 @@ livro, e vice-versa. Veja o guia completo do projeto no repositório `homebroker
 | `GET` | `/api/ordens/livro/BTC` | Profundidade do livro (12 níveis de cada lado) |
 | `GET` | `/api/ordens/negocios?ticker=BTC` | Últimos negócios |
 | `GET` | `/api/ordens/ativos` | Ativos negociáveis |
-| `GET` | `/api/ordens/metricas` | Negócios, liquidações pendentes e esperas por lock |
 
 ## Fluxo de uma ordem
 

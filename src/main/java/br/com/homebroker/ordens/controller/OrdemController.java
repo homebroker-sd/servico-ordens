@@ -59,9 +59,4 @@ public class OrdemController {
     public Set<String> ativos() {
         return service.ativos();
     }
-
-    @GetMapping("/metricas")
-    public MetricasResponse metricas() {
-        return service.metricas();
-    }
 }

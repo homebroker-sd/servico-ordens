@@ -227,11 +227,6 @@ public class OrdemService {
         return ativos;
     }
 
-    public MetricasResponse metricas() {
-        return new MetricasResponse(negocios.count(), negocios.countByStatus(StatusNegocio.PENDENTE_LIQUIDACAO),
-                livros.esperasPorLock());
-    }
-
     // ------------------------------------------------------------------ auxiliares
 
     private Ordem salvarStatus(UUID id, StatusOrdem status, String msg) {
